@@ -2,7 +2,16 @@
 
 [![AUR verification](https://github.com/Loong-OvO/WeTypeX-Next/actions/workflows/aur-watch.yml/badge.svg)](https://github.com/Loong-OvO/WeTypeX-Next/actions/workflows/aur-watch.yml) | [最近通过的版本](reports/latest.md) | [JSON](reports/latest.json) | [上游项目](https://github.com/FengYing1314/WeTypeX-Next)
 
-[fcitx5-wetypex-next-bin](https://aur.archlinux.org/packages/fcitx5-wetypex-next-bin) 跟随上游正式版自动发布。安装：`paru -S fcitx5-wetypex-next-bin`。官方运行时需另行安装，详见安装提示。
+两个包提供同一个输入法，二选一。正式版发布后，每 6 小时检查一次更新，分别在 x86_64 和 aarch64 上验证后推送。官方运行时需要另行安装，见安装提示。
+
+| 版本 | 安装命令 | 验证记录 |
+| --- | --- | --- |
+| [源码编译](https://aur.archlinux.org/packages/fcitx5-wetypex-next) | `paru -S fcitx5-wetypex-next` | [源码包](reports/source.md) |
+| [上游预编译](https://aur.archlinux.org/packages/fcitx5-wetypex-next-bin) | `paru -S fcitx5-wetypex-next-bin` | [二进制包](reports/latest.md) |
+
+源码包使用正式版源码归档，校验 SHA256，运行 CTest、Python 测试和两种包的往返切换。两端的配方必须一致，另用独立容器重新生成 `.SRCINFO` 核对。源码包的发布开关为 `AUR_SOURCE_PUBLISH`，二进制包为 `AUR_PUBLISH`，设为 `disabled` 可单独暂停。两条流水线都不会替换原版 AUR 仓库。
+
+### 二进制包验证
 
 在 Actions 的 `AUR WeTypeX Next` 中选 Run workflow 即可重跑，成功后可下载包含 `PKGBUILD`、`.SRCINFO` 和安装脚本的压缩包（保留 14 天）。
 

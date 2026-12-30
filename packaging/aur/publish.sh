@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# 仅将本仓库渲染并校验过的三个文件同步至独立的二进制包。
+# 只允许两个固定包名，不执行制品中的任何代码。
 set -euo pipefail
 umask 077
 cd "${1:?expected a prepared AUR directory}"
-pkg=fcitx5-wetypex-next-bin
+case "${2:-bin}" in
+    bin) pkg=fcitx5-wetypex-next-bin ;;
+    source) pkg=fcitx5-wetypex-next ;;
+    *) exit 2 ;;
+esac
 grep -qx "pkgbase = $pkg" .SRCINFO
 grep -qx "pkgname = $pkg" .SRCINFO
 version() {
