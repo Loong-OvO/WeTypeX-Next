@@ -33,18 +33,29 @@ if git -C "$remote" rev-parse --verify --quiet HEAD >/dev/null; then
     grep -qx "pkgbase = $pkg" "$temp/previous"
     previous=$(version <"$temp/previous")
     if [[ "$candidate" != "$previous" && $(printf '%s\n' "$candidate" "$previous" | sort -V | tail -1) == "$previous" ]]; then
-        echo "Keeping newer AUR revision $previous"
-        exit 0
+        echo "Refusing rollback from $previous" >&2
+        exit 1
     fi
     git -C "$remote" read-tree HEAD
 fi
 cp PKGBUILD .SRCINFO fcitx5-wetypex.install "$remote/"
 cd "$remote"
 git add -- PKGBUILD .SRCINFO fcitx5-wetypex.install
-if git diff --cached --quiet; then
-    echo "AUR already at $candidate"
-    exit 0
+if ! git diff --cached --quiet; then
+    if [[ ${previous:-} == "$candidate" ]]; then
+        echo 'Same version with different contents: review required' >&2
+        exit 1
+    fi
+    git -c user.name=Loong-OvO -c user.email=112679489+Loong-OvO@users.noreply.github.com \
+        commit -m "Update $pkg to $candidate"
+    git push origin HEAD:refs/heads/master
 fi
-git -c user.name=WeTypeX-Next -c user.email=FengYing1314@users.noreply.github.com \
-    commit -m "Update $pkg to $candidate"
-git push origin HEAD:refs/heads/master
+sha=$(git rev-parse HEAD)
+[[ $(git ls-remote --exit-code origin refs/heads/master | cut -f1) == "$sha" ]]
+for f in PKGBUILD .SRCINFO fcitx5-wetypex.install; do
+    git show "HEAD:$f" | cmp - "$f"
+done
+printf 'Verified AUR master %s\n' "$sha"
+if [[ -n ${GITHUB_OUTPUT:-} ]]; then
+    printf 'sha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+fi

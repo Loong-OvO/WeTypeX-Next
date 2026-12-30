@@ -30,7 +30,7 @@ jobs:
           test=yes
           if [[ $GITHUB_EVENT_NAME == schedule ]]; then
             prior=$(gh api repos/$GITHUB_REPOSITORY/contents/reports/latest.json --jq .content 2>/dev/null | base64 -d || true)
-            if [[ -n $prior ]] && jq -e --arg tag "$tag" --arg rev "$revision" --argjson cutoff "$(date -d '7 days ago' +%s)" '.tag==$tag and .revision==$rev and .timestamp > $cutoff' <<< "$prior" >/dev/null; then
+            if [[ -n $prior ]] && jq -e --arg tag "$tag" --arg rev "$revision" --argjson cutoff "$(date -d '7 days ago' +%s)" '.published==true and .tag==$tag and .revision==$rev and .timestamp > $cutoff' <<< "$prior" >/dev/null; then
               test=no
             fi
           fi
@@ -88,7 +88,7 @@ jobs:
         with:
           pattern: recipe-*
           path: results
-      - name: 比较两个架构并演练发布（无密钥）
+      - name: 比较两个架构的发布文件
         env:
           TAG: ${{ needs.detect.outputs.tag }}
         run: |
@@ -104,7 +104,7 @@ jobs:
           cp SRCINFO ../../candidate/.SRCINFO
           cd ../..
           [[ $(awk '$1=="pkgver" {v=$3} $1=="pkgrel" {r=$3} END {print "v" v "-" r}' candidate/.SRCINFO) == "$TAG" ]]
-          env -u AUR_NEXT_BIN_SSH_KEY bash packaging/aur/publish.sh candidate
+          bash -n packaging/aur/publish.sh
           (cd candidate && sha256sum .SRCINFO PKGBUILD fcitx5-wetypex.install) >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7.0.2
         with:
@@ -112,24 +112,57 @@ jobs:
           path: candidate/
           include-hidden-files: true
           retention-days: 14
-  report:
+  publish:
     needs: [detect, compare]
+    if: github.repository == 'Loong-OvO/WeTypeX-Next' && github.ref == 'refs/heads/main' && vars.AUR_PUBLISH == 'enabled'
+    environment: aur-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      sha: ${{ steps.push.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: fcitx5-wetypex-next-bin
+          path: candidate
+      - name: 复核最新正式版、发布模板和双架构摘要
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.detect.outputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ $(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha) == "$GITHUB_SHA" ]]
+          gh api repos/$SOURCE/releases/latest | python3 -I packaging/aur/verify_recipe.py candidate "$TAG"
+      - id: push
+        name: 推送并核对 AUR master
+        env:
+          AUR_NEXT_BIN_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+        run: |
+          test -n "$AUR_NEXT_BIN_SSH_KEY"
+          bash packaging/aur/publish.sh candidate
+  report:
+    needs: [detect, publish]
     permissions:
       contents: write
     runs-on: ubuntu-24.04
     env:
       TAG: ${{ needs.detect.outputs.tag }}
       REV: ${{ needs.detect.outputs.revision }}
+      AUR_SHA: ${{ needs.publish.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
-      - name: 只记录成功的双架构试跑
+      - name: 记录已核验的 AUR 版本
         run: |
           set -euo pipefail
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          [[ $AUR_SHA =~ ^[0-9a-f]{40}$ ]]
           mkdir -p reports
-          jq -n --arg tag "$TAG" --arg revision "$REV" --arg url "$url" --argjson timestamp "$(date +%s)" \
-            '{tag:$tag,revision:$revision,url:$url,timestamp:$timestamp,verified:["x86_64","aarch64"],published:false}' > reports/latest.json
-          printf '# 最近一次成功试跑 %s\n\n%s UTC | [运行日志和制品](%s) | [上游脚本](https://github.com/%s/commit/%s)\n\nx86_64、aarch64 原生构建、试装和发布文件比对通过。没有推送 AUR。\n' "$TAG" "$(date -u '+%F %R')" "$url" "$SOURCE" "$REV" > reports/latest.md
+          jq -n --arg aur "$AUR_SHA" --arg tag "$TAG" --arg revision "$REV" --arg url "$url" --argjson timestamp "$(date +%s)" \
+            '{tag:$tag,revision:$revision,url:$url,timestamp:$timestamp,verified:["x86_64","aarch64"],published:true,aur_commit:$aur}' > reports/latest.json
+          printf '# 最近一次发布验证 %s\n\n%s UTC | [运行日志和制品](%s) | [上游脚本](https://github.com/%s/commit/%s)\n\nx86_64、aarch64 原生构建、试装和发布文件比对通过。[AUR 提交](https://aur.archlinux.org/cgit/aur.git/commit/?h=fcitx5-wetypex-next-bin&id=%s) 已核验。\n' "$TAG" "$(date -u '+%F %R')" "$url" "$SOURCE" "$REV" "$AUR_SHA" > reports/latest.md
           git add -- reports/latest.json reports/latest.md
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "AUR: verify $TAG [skip ci]"
           git push origin HEAD:main

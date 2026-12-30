@@ -2,11 +2,13 @@
 
 [![AUR verification](https://github.com/Loong-OvO/WeTypeX-Next/actions/workflows/aur-watch.yml/badge.svg)](https://github.com/Loong-OvO/WeTypeX-Next/actions/workflows/aur-watch.yml) | [最近通过的版本](reports/latest.md) | [JSON](reports/latest.json) | [上游项目](https://github.com/FengYing1314/WeTypeX-Next)
 
-这里维护 `fcitx5-wetypex-next-bin` 的发布前检查，**不推送 AUR**。在 Actions 的 `AUR WeTypeX Next` 中选 Run workflow 即可重跑，成功后可下载包含 `PKGBUILD`、`.SRCINFO` 和安装脚本的压缩包（保留 14 天）。
+[fcitx5-wetypex-next-bin](https://aur.archlinux.org/packages/fcitx5-wetypex-next-bin) 跟随上游正式版自动发布。安装：`paru -S fcitx5-wetypex-next-bin`。官方运行时需另行安装，详见安装提示。
+
+在 Actions 的 `AUR WeTypeX Next` 中选 Run workflow 即可重跑，成功后可下载包含 `PKGBUILD`、`.SRCINFO` 和安装脚本的压缩包（保留 14 天）。
 
 - 每 6 小时查询正式版和上游 main。版本或上游提交变化时重新验证；没有变化也每周跑一次。失败不覆盖上一次成功报告。
 - 两台原生 Runner 使用同一个上游提交的 `prepare_distribution.py` 和 `packaging/aur/test.sh`。校验发行文件，在一次性 Arch 环境构建、切换安装并检查依赖。两个架构的发布文件必须完全一致。
-- 不自动合并上游工作流。试装只有只读权限；演练使用本仓库的发布脚本，不加载 SSH 密钥。报告任务不执行上游代码或下载的制品。
+- 不自动合并上游工作流。试装只有只读权限；发布前按本仓库审核过的模板和正式版资产摘要重新核对三个文件，模板变化时停止发布。只有 `aur-release` 环境的推送步骤读取 SSH 密钥，核对 AUR master 后才更新报告。将 `AUR_PUBLISH` 设为 `disabled` 可暂停推送。报告任务不执行上游代码或下载的制品。
 
 ---
 
