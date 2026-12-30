@@ -1,4 +1,4 @@
-name: AUR · WeTypeX Next
+name: AUR WeTypeX Next
 on:
   workflow_dispatch:
   schedule:
@@ -129,7 +129,7 @@ jobs:
           mkdir -p reports
           jq -n --arg tag "$TAG" --arg revision "$REV" --arg url "$url" --argjson timestamp "$(date +%s)" \
             '{tag:$tag,revision:$revision,url:$url,timestamp:$timestamp,verified:["x86_64","aarch64"],published:false}' > reports/latest.json
-          printf '# 最近一次成功试跑 · %s\n\n%s UTC · [运行日志和制品](%s) · [上游脚本](https://github.com/%s/commit/%s)\n\nx86_64、aarch64 原生构建、试装和发布文件比对通过。没有推送 AUR。\n' "$TAG" "$(date -u '+%F %R')" "$url" "$SOURCE" "$REV" > reports/latest.md
+          printf '# 最近一次成功试跑 %s\n\n%s UTC | [运行日志和制品](%s) | [上游脚本](https://github.com/%s/commit/%s)\n\nx86_64、aarch64 原生构建、试装和发布文件比对通过。没有推送 AUR。\n' "$TAG" "$(date -u '+%F %R')" "$url" "$SOURCE" "$REV" > reports/latest.md
           git add -- reports/latest.json reports/latest.md
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "AUR: verify $TAG [skip ci]"
           git push origin HEAD:main

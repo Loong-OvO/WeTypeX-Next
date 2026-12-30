@@ -1,8 +1,8 @@
-# WeTypeX Next · Arch Linux 打包验证
+# WeTypeX Next Arch Linux 打包验证
 
-[![AUR verification](https://github.com/Loong-OvO/WeTypeX-Next/actions/workflows/aur-watch.yml/badge.svg)](https://github.com/Loong-OvO/WeTypeX-Next/actions/workflows/aur-watch.yml) · [最近通过的版本](reports/latest.md) · [JSON](reports/latest.json) · [上游项目](https://github.com/FengYing1314/WeTypeX-Next)
+[![AUR verification](https://github.com/Loong-OvO/WeTypeX-Next/actions/workflows/aur-watch.yml/badge.svg)](https://github.com/Loong-OvO/WeTypeX-Next/actions/workflows/aur-watch.yml) | [最近通过的版本](reports/latest.md) | [JSON](reports/latest.json) | [上游项目](https://github.com/FengYing1314/WeTypeX-Next)
 
-这里维护 `fcitx5-wetypex-next-bin` 的发布前检查，**不推送 AUR**。在 Actions 的 `AUR · WeTypeX Next` 中选 Run workflow 即可重跑，成功后可下载包含 `PKGBUILD`、`.SRCINFO` 和安装脚本的压缩包（保留 14 天）。
+这里维护 `fcitx5-wetypex-next-bin` 的发布前检查，**不推送 AUR**。在 Actions 的 `AUR WeTypeX Next` 中选 Run workflow 即可重跑，成功后可下载包含 `PKGBUILD`、`.SRCINFO` 和安装脚本的压缩包（保留 14 天）。
 
 - 每 6 小时查询正式版和上游 main。版本或上游提交变化时重新验证；没有变化也每周跑一次。失败不覆盖上一次成功报告。
 - 两台原生 Runner 使用同一个上游提交的 `prepare_distribution.py` 和 `packaging/aur/test.sh`。校验发行文件，在一次性 Arch 环境构建、切换安装并检查依赖。两个架构的发布文件必须完全一致。
@@ -30,10 +30,10 @@
 </p>
 
 <p align="center">
-  <a href="docs/installation.md#从源码构建">源码构建</a> ·
-  <a href="docs/README.md">使用文档</a> ·
-  <a href="https://github.com/FengYing1314/WeTypeX-Next/releases">版本发布</a> ·
-  <a href="https://github.com/FengYing1314/WeTypeX-Next/issues">问题反馈</a> ·
+  <a href="docs/installation.md#从源码构建">源码构建</a> |
+  <a href="docs/README.md">使用文档</a> |
+  <a href="https://github.com/FengYing1314/WeTypeX-Next/releases">版本发布</a> |
+  <a href="https://github.com/FengYing1314/WeTypeX-Next/issues">问题反馈</a> |
   <a href="https://github.com/FengYing1314/WeTypeX-Next/discussions">社区讨论</a>
 </p>
 
