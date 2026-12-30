@@ -1,0 +1,135 @@
+name: AUR · WeTypeX Next
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 1,7,13,19 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: aur-watch
+  cancel-in-progress: false
+env:
+  SOURCE: FengYing1314/WeTypeX-Next
+jobs:
+  detect:
+    if: github.repository == 'Loong-OvO/WeTypeX-Next' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
+      revision: ${{ steps.check.outputs.revision }}
+      test: ${{ steps.check.outputs.test }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh api repos/$SOURCE/releases/latest --jq .tag_name)
+          revision=$(gh api repos/$SOURCE/commits/main --jq .sha)
+          [[ $tag =~ ^v[0-9]+(\.[0-9]+)+-[0-9]+$ && $revision =~ ^[a-f0-9]{40}$ ]]
+          test=yes
+          if [[ $GITHUB_EVENT_NAME == schedule ]]; then
+            prior=$(gh api repos/$GITHUB_REPOSITORY/contents/reports/latest.json --jq .content 2>/dev/null | base64 -d || true)
+            if [[ -n $prior ]] && jq -e --arg tag "$tag" --arg rev "$revision" --argjson cutoff "$(date -d '7 days ago' +%s)" '.tag==$tag and .revision==$rev and .timestamp > $cutoff' <<< "$prior" >/dev/null; then
+              test=no
+            fi
+          fi
+          printf 'tag=%s\nrevision=%s\ntest=%s\n' "$tag" "$revision" "$test" | tee -a "$GITHUB_OUTPUT" >> "$GITHUB_STEP_SUMMARY"
+  verify:
+    needs: detect
+    if: needs.detect.outputs.test == 'yes'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+            image: archlinux:base-devel@sha256:754e5935939a70ad97ee24578ecab61bd0d04575d9d6ad0a4063bda57c825d36
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            image: menci/archlinuxarm@sha256:4bf586efc126560618f26d1b3b9f3ea42af2da2b23f2738594e92858beecc6ef
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: FengYing1314/WeTypeX-Next
+          ref: ${{ needs.detect.outputs.revision }}
+          persist-credentials: false
+      - name: 校验正式版与 SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.detect.outputs.tag }}
+        run: |
+          export GITHUB_REPOSITORY=$SOURCE
+          python3 tools/prepare_distribution.py "$TAG" dist/channels
+          test -s dist/channels/commit
+      - name: 上游试装与元数据导出
+        run: |
+          set -euo pipefail
+          mkdir out
+          cp dist/channels/aur/{PKGBUILD,fcitx5-wetypex.install} dist/channels/commit out/
+          docker run --rm -v "$PWD/dist/channels:/input:ro" \
+            -v "$PWD/packaging/aur/test.sh:/test.sh:ro" -v "$PWD/out:/out" \
+            '${{ matrix.image }}' bash -ec 'bash /test.sh "$1"; cp /home/builder/.SRCINFO /out/SRCINFO' -- '${{ matrix.arch }}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recipe-${{ matrix.arch }}
+          path: out/
+          retention-days: 7
+  compare:
+    needs: [detect, verify]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: recipe-*
+          path: results
+      - name: 比较两个架构并演练发布（无密钥）
+        env:
+          TAG: ${{ needs.detect.outputs.tag }}
+        run: |
+          set -euo pipefail
+          diff -ru results/recipe-x86_64 results/recipe-aarch64
+          mkdir candidate
+          cd results/recipe-x86_64
+          for f in PKGBUILD fcitx5-wetypex.install SRCINFO commit; do
+            [[ -f $f && -s $f && ! -L $f ]]
+          done
+          grep -Ex '[0-9a-f]{40}' commit
+          cp PKGBUILD fcitx5-wetypex.install ../../candidate/
+          cp SRCINFO ../../candidate/.SRCINFO
+          cd ../..
+          [[ $(awk '$1=="pkgver" {v=$3} $1=="pkgrel" {r=$3} END {print "v" v "-" r}' candidate/.SRCINFO) == "$TAG" ]]
+          env -u AUR_NEXT_BIN_SSH_KEY bash packaging/aur/publish.sh candidate
+          (cd candidate && sha256sum .SRCINFO PKGBUILD fcitx5-wetypex.install) >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fcitx5-wetypex-next-bin
+          path: candidate/
+          include-hidden-files: true
+          retention-days: 14
+  report:
+    needs: [detect, compare]
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ needs.detect.outputs.tag }}
+      REV: ${{ needs.detect.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: 只记录成功的双架构试跑
+        run: |
+          set -euo pipefail
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          mkdir -p reports
+          jq -n --arg tag "$TAG" --arg revision "$REV" --arg url "$url" --argjson timestamp "$(date +%s)" \
+            '{tag:$tag,revision:$revision,url:$url,timestamp:$timestamp,verified:["x86_64","aarch64"],published:false}' > reports/latest.json
+          printf '# 最近一次成功试跑 · %s\n\n%s UTC · [运行日志和制品](%s) · [上游脚本](https://github.com/%s/commit/%s)\n\nx86_64、aarch64 原生构建、试装和发布文件比对通过。没有推送 AUR。\n' "$TAG" "$(date -u '+%F %R')" "$url" "$SOURCE" "$REV" > reports/latest.md
+          git add -- reports/latest.json reports/latest.md
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "AUR: verify $TAG [skip ci]"
+          git push origin HEAD:main

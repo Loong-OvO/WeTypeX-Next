@@ -1,3 +1,17 @@
+# WeTypeX Next · Arch Linux 打包验证
+
+[![AUR verification](https://github.com/Loong-OvO/WeTypeX-Next/actions/workflows/aur-watch.yml/badge.svg)](https://github.com/Loong-OvO/WeTypeX-Next/actions/workflows/aur-watch.yml) · [最近通过的版本](reports/latest.md) · [JSON](reports/latest.json) · [上游项目](https://github.com/FengYing1314/WeTypeX-Next)
+
+这里维护 `fcitx5-wetypex-next-bin` 的发布前检查，**不推送 AUR**。在 Actions 的 `AUR · WeTypeX Next` 中选 Run workflow 即可重跑，成功后可下载包含 `PKGBUILD`、`.SRCINFO` 和安装脚本的压缩包（保留 14 天）。
+
+- 每 6 小时查询正式版和上游 main。版本或上游提交变化时重新验证；没有变化也每周跑一次。失败不覆盖上一次成功报告。
+- 两台原生 Runner 使用同一个上游提交的 `prepare_distribution.py` 和 `packaging/aur/test.sh`。校验发行文件，在一次性 Arch 环境构建、切换安装并检查依赖。两个架构的发布文件必须完全一致。
+- 不自动合并上游工作流。试装只有只读权限；演练使用本仓库的发布脚本，不加载 SSH 密钥。报告任务不执行上游代码或下载的制品。
+
+---
+
+以下为上游说明。
+
 <!-- markdownlint-disable MD041 MD028 -->
 <p align="center">
   <img src="data/icons/hicolor/256x256/apps/fcitx5-wetypex.png" width="112" alt="WeTypeX 图标">
