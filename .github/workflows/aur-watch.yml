@@ -72,7 +72,7 @@ jobs:
           docker run --rm -v "$PWD/dist/channels:/input:ro" \
             -v "$PWD/packaging/aur/test.sh:/test.sh:ro" -v "$PWD/out:/out" \
             '${{ matrix.image }}' bash -ec 'bash /test.sh "$1"; cp /home/builder/.SRCINFO /out/SRCINFO' -- '${{ matrix.arch }}'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: recipe-${{ matrix.arch }}
           path: out/
@@ -84,7 +84,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         with:
           pattern: recipe-*
           path: results
@@ -106,7 +106,7 @@ jobs:
           [[ $(awk '$1=="pkgver" {v=$3} $1=="pkgrel" {r=$3} END {print "v" v "-" r}' candidate/.SRCINFO) == "$TAG" ]]
           env -u AUR_NEXT_BIN_SSH_KEY bash packaging/aur/publish.sh candidate
           (cd candidate && sha256sum .SRCINFO PKGBUILD fcitx5-wetypex.install) >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: fcitx5-wetypex-next-bin
           path: candidate/
