@@ -1,12 +1,12 @@
 {
-  "tag": "v3.0.4.702-2",
-  "revision": "540caccb34d2053b65629f01f247454295176eae",
-  "url": "https://github.com/Loong-OvO/WeTypeX-Next/actions/runs/52872422241",
-  "timestamp": 1798677924,
+  "tag": "v3.0.4.702-4",
+  "revision": "509dd54f97751f889ad19ef86998edd462c96601",
+  "url": "https://github.com/Loong-OvO/WeTypeX-Next/actions/runs/52959747934",
+  "timestamp": 1798718252,
   "verified": [
     "x86_64",
     "aarch64"
   ],
   "published": true,
-  "aur_commit": "a94afea3c961de407c8db6900b0c78703f01e702"
+  "aur_commit": "53b87c4a8a7128a45958855186016b52d8349414"
 }
