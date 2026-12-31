@@ -12,8 +12,9 @@ match = re.fullmatch(r'v([0-9]+(?:[.][0-9]+)+)-([0-9]+)', tag)
 if not match or release['tag_name'] != tag or release['draft'] or release['prerelease']:
     sys.exit('Not the latest stable release')
 values = dict(zip(('VERSION', 'REVISION'), match.groups()))
+values['NATIVE_PACKAGE'] = 'fcitx5-wetypex-next'
 for arch in ('x86_64', 'aarch64'):
-    name = f'fcitx5-wetypex-{tag[1:]}-{arch}.pkg.tar.zst'
+    name = f'fcitx5-wetypex-next-{tag[1:]}-{arch}.pkg.tar.zst'
     asset, = [a for a in release['assets'] if a['name'] == name]
     if asset['state'] != 'uploaded' or not re.fullmatch('sha256:[a-f0-9]{64}', asset['digest']):
         sys.exit('Missing official digest: ' + name)

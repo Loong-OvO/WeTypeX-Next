@@ -8,8 +8,8 @@ pkgdesc='WeTypeX-Next compatibility layer for Fcitx5 (prebuilt, original runtime
 arch=('x86_64' 'aarch64')
 url='https://github.com/FengYing1314/WeTypeX-Next'
 license=('MIT' 'ISC' 'BSD-2-Clause' 'curl' 'Apache-2.0 WITH LLVM-exception')
-provides=("fcitx5-wetypex=$pkgver")
-conflicts=('fcitx5-wetypex')
+provides=("fcitx5-wetypex-next=$pkgver" "fcitx5-wetypex=$pkgver")
+conflicts=('fcitx5-wetypex-next' 'fcitx5-wetypex')
 options=('!strip' '!debug')
 install=fcitx5-wetypex.install
 depends=('fcitx5>=5.1.9' 'fcitx5-qt' 'libime>=1.1.15' 'libc++' 'json-c' 'bubblewrap'
@@ -24,7 +24,8 @@ optdepends=('fcitx5-configtool: manage input methods'
             'kdialog: KDE update installation dialog when notification actions are unavailable')
 
 _release="$pkgver-${pkgrel%%.*}"
-_source="$url/releases/download/v$_release/fcitx5-wetypex-$_release"
+_native_package=@NATIVE_PACKAGE@
+_source="$url/releases/download/v$_release/$_native_package-$_release"
 source_x86_64=("$_source-x86_64.pkg.tar.zst")
 source_aarch64=("$_source-aarch64.pkg.tar.zst")
 sha256sums_x86_64=('@X86_64@')
@@ -32,7 +33,7 @@ sha256sums_aarch64=('@AARCH64@')
 noextract=("${source_x86_64[0]##*/}" "${source_aarch64[0]##*/}")
 
 package() {
-    bsdtar -xf "$srcdir/fcitx5-wetypex-$_release-$CARCH.pkg.tar.zst" -C "$pkgdir" usr
+    bsdtar -xf "$srcdir/$_native_package-$_release-$CARCH.pkg.tar.zst" -C "$pkgdir" usr
 
     ln -s fcitx5-wetypex "$pkgdir/usr/share/licenses/$pkgname"
 

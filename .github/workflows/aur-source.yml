@@ -54,6 +54,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: FengYing1314/WeTypeX-Next
+          ref: 509dd54f97751f889ad19ef86998edd462c96601
+          path: distribution-tools
+          persist-credentials: false
       - name: 固定正式版并生成配方
         env:
           GH_TOKEN: ${{ github.token }}
@@ -62,7 +68,7 @@ jobs:
           set -euo pipefail
           gh api repos/$SOURCE/releases/latest | python3 -I packaging/aur/source_recipe.py render "$TAG" recipe
           export GITHUB_REPOSITORY=$SOURCE
-          python3 tools/prepare_distribution.py "$TAG" dist/channels
+          python3 distribution-tools/tools/prepare_distribution.py "$TAG" dist/channels
           test -s dist/channels/commit
       - name: 源码构建、上游回归和双向切换
         env:

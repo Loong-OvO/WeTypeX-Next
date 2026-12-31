@@ -37,17 +37,19 @@ pkgbase = fcitx5-wetypex-next-bin
 	optdepends = qemu-user: original-engine compatibility for CPUs missing required instructions
 	optdepends = zenity: update installation dialog when notification actions are unavailable
 	optdepends = kdialog: KDE update installation dialog when notification actions are unavailable
+	provides = fcitx5-wetypex-next=@VERSION@
 	provides = fcitx5-wetypex=@VERSION@
+	conflicts = fcitx5-wetypex-next
 	conflicts = fcitx5-wetypex
-	noextract = fcitx5-wetypex-@VERSION@-@REVISION@-x86_64.pkg.tar.zst
-	noextract = fcitx5-wetypex-@VERSION@-@REVISION@-aarch64.pkg.tar.zst
+	noextract = fcitx5-wetypex-next-@VERSION@-@REVISION@-x86_64.pkg.tar.zst
+	noextract = fcitx5-wetypex-next-@VERSION@-@REVISION@-aarch64.pkg.tar.zst
 	options = !strip
 	options = !debug
-	source_x86_64 = https://github.com/FengYing1314/WeTypeX-Next/releases/download/v@VERSION@-@REVISION@/fcitx5-wetypex-@VERSION@-@REVISION@-x86_64.pkg.tar.zst
+	source_x86_64 = https://github.com/FengYing1314/WeTypeX-Next/releases/download/v@VERSION@-@REVISION@/fcitx5-wetypex-next-@VERSION@-@REVISION@-x86_64.pkg.tar.zst
 	depends_x86_64 = curl>=8.9
 	depends_x86_64 = libcurl.so
 	sha256sums_x86_64 = @X86_64@
-	source_aarch64 = https://github.com/FengYing1314/WeTypeX-Next/releases/download/v@VERSION@-@REVISION@/fcitx5-wetypex-@VERSION@-@REVISION@-aarch64.pkg.tar.zst
+	source_aarch64 = https://github.com/FengYing1314/WeTypeX-Next/releases/download/v@VERSION@-@REVISION@/fcitx5-wetypex-next-@VERSION@-@REVISION@-aarch64.pkg.tar.zst
 	depends_aarch64 = curl
 	depends_aarch64 = libssl.so
 	depends_aarch64 = libcrypto.so
